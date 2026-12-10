@@ -15,6 +15,14 @@ vcpkg_check_features(OUT_FEATURE_OPTIONS FEATURE_OPTIONS
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "static" MI_BUILD_STATIC)
 string(COMPARE EQUAL "${VCPKG_LIBRARY_LINKAGE}" "dynamic" MI_BUILD_SHARED)
 
+if("override" IN_LIST FEATURES)
+    set(MIMALLOC_LIBDIR "lib/manual-link")
+    set(MIMALLOC_LIBDIR_OPTION "-DCMAKE_INSTALL_LIBDIR:STRING=${MIMALLOC_LIBDIR}")
+else()
+    set(MIMALLOC_LIBDIR "lib")
+    set(MIMALLOC_LIBDIR_OPTION "")
+endif()
+
 vcpkg_cmake_configure(
     SOURCE_PATH "${SOURCE_PATH}"
     OPTIONS
@@ -26,8 +34,10 @@ vcpkg_cmake_configure(
         -DMI_BUILD_SHARED=${MI_BUILD_SHARED}
         -DMI_INSTALL_TOPLEVEL=ON
     OPTIONS_DEBUG
+        ${MIMALLOC_LIBDIR_OPTION}
         -DMI_DEBUG=FULL
     OPTIONS_RELEASE
+        ${MIMALLOC_LIBDIR_OPTION}
         -DMI_DEBUG=OFF
 )
 
@@ -42,7 +52,10 @@ file(COPY
     "${CMAKE_CURRENT_LIST_DIR}/usage"
     DESTINATION "${CURRENT_PACKAGES_DIR}/share/${PORT}"
 )
-vcpkg_cmake_config_fixup(CONFIG_PATH lib/cmake/mimalloc)
+if("override" IN_LIST FEATURES)
+    vcpkg_replace_string("${CURRENT_PACKAGES_DIR}/share/${PORT}/vcpkg-cmake-wrapper.cmake" "/lib\")" "/${MIMALLOC_LIBDIR}\")")
+endif()
+vcpkg_cmake_config_fixup(CONFIG_PATH "${MIMALLOC_LIBDIR}/cmake/mimalloc")
 
 if(VCPKG_TARGET_IS_WINDOWS)
     file(INSTALL
@@ -62,6 +75,13 @@ if(VCPKG_LIBRARY_LINKAGE STREQUAL "dynamic")
 endif()
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/include")
 file(REMOVE_RECURSE "${CURRENT_PACKAGES_DIR}/debug/share")
+
+if("override" IN_LIST FEATURES)
+    file(RENAME "${CURRENT_PACKAGES_DIR}/${MIMALLOC_LIBDIR}/pkgconfig" "${CURRENT_PACKAGES_DIR}/lib/pkgconfig")
+    if(NOT VCPKG_BUILD_TYPE)
+        file(RENAME "${CURRENT_PACKAGES_DIR}/debug/${MIMALLOC_LIBDIR}/pkgconfig" "${CURRENT_PACKAGES_DIR}/debug/lib/pkgconfig")
+    endif()
+endif()
 
 vcpkg_fixup_pkgconfig()
 

@@ -22,7 +22,16 @@
     },
     "override-cxx": {
       "description": "Also override the C++ new/delete operators with MI_OVERRIDE (disable if the program defines its own)",
-      "supports": "!windows | !static"
+      "supports": "!windows | (!static & (mingw | staticcrt))",
+      "dependencies": [
+        {
+          "name": "mimalloc",
+          "default-features": false,
+          "features": [
+            "override"
+          ]
+        }
+      ]
     },
     "secure": {
       "description": "Use full security mitigations (like guard pages, allocation randomization, double-free mitigation, and free-list corruption detection)"
